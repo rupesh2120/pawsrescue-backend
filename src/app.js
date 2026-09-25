@@ -4,10 +4,21 @@ require("dotenv").config({
 
 const express = require('express');
 
+const app = express();
+
 const cookieParser = require("cookie-parser")
 
+const cors = require("cors");
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
+
 const connectDB = require('./config/database');
-const app = express();
+
 app.use(cookieParser());
 
 const {} = require('./middlewares/auth'); //10.4
@@ -23,9 +34,11 @@ app.use(express.json());
 
 const authRouter = require('./routes/auth'); //S2. 11 We will use express-router to create a separate route for animals, feeds, authentications. Refer devTinder backend project for reference. We will create a new folder called routes and create a new file called animals.js in the routes folder. We will write the logic to handle the animals related api calls in this file. We will use express.Router() method to create a new router and then we will use this router in the app.js file.
 const postAdoptionRouter = require("./routes/post-adoption");
+const feedRouter = require("./routes/feed");
 
 app.use("/", authRouter); //S2. 11.05 using the auth router for all the auth related api calls
 app.use("/", postAdoptionRouter);
+app.use("/", feedRouter);
 
 // app.post("/signup", (req, res) => {
 //   //S2. 9 Encrypting Passwords

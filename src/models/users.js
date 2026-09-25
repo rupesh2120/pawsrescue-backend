@@ -23,7 +23,8 @@ const usersSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      minLength: 6,
+      minlength: 8,
+      select: false,
     },
 
     // ---- Optional, fill later from profile page ----

@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const validator = require('validator');
+const mongoose = require("mongoose");
+const validator = require("validator");
 
 const animalSchema = new mongoose.Schema(
   {
@@ -8,7 +8,7 @@ const animalSchema = new mongoose.Schema(
     species: {
       type: String,
       required: true,
-      enum: ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other'],
+      enum: ["Dog", "Cat", "Bird", "Rabbit", "Other"],
       index: true, // you filter by this on the list page — index it
     },
 
@@ -18,7 +18,7 @@ const animalSchema = new mongoose.Schema(
 
     gender: {
       type: String,
-      enum: ['Male', 'Female', 'Unknown'],
+      enum: ["Male", "Female", "Unknown"],
     },
 
     about: { type: String, maxlength: 1000 },
@@ -30,13 +30,26 @@ const animalSchema = new mongoose.Schema(
     location: {
       city: { type: String, required: true, index: true },
       address: { type: String },
+      coordinates: {
+        type: {
+          type: String,
+          enum: ["Point"],
+          default: "Point",
+        },
+        coordinates: {
+          type: [Number], // [longitude, latitude] — MongoDB wants lng first, not lat first
+        },
+      },
       // if you ever want "near me" search:
       // coordinates: { type: [Number], index: '2dsphere' }
     },
 
     health: {
       vaccinated: { type: Boolean, default: false },
-      status: { type: String, enum: ['Excellent', 'Good', 'Fair', 'Needs Care'] },
+      status: {
+        type: String,
+        enum: ["Excellent", "Good", "Fair", "Needs Care"],
+      },
     },
 
     rescuedDate: { type: Date },
@@ -45,20 +58,22 @@ const animalSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ['draft', 'published', 'pending_adoption', 'adopted', 'archived'],
-      default: 'draft',
+      enum: ["draft", "published", "pending_adoption", "adopted", "archived"],
+      default: "draft",
       index: true, // list page queries "status: published" constantly
     },
 
     postedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
       index: true,
     },
   },
-  { timestamps: true }
-)
+  { timestamps: true },
+);
+
+animalSchema.index({ "location.coordinates": "2dsphere" }); // enables $near / $geoNear queries
 
 const Animal = mongoose.model("Animal", animalSchema);
 

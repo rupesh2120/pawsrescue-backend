@@ -14,6 +14,9 @@ const validateSignupData = (req) => {
   else if(!validator.isEmail(email)){
     throw new Error("Email is not valid")
   }
+  else if(typeof password !== "string" || password.length < 8){
+    throw new Error("Password must be at least 8 characters")
+  }
 }
 
 module.exports = { validateSignupData }

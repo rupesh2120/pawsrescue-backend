@@ -7,6 +7,15 @@ const { validateSignupData } = require("../utils/validation");
 
 const User = require("../models/users");
 
+const publicUserData = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  contactPreference: user.contactPreference,
+  isEmailVerified: user.isEmailVerified,
+});
+
 authRouter.post("/signup", async (req, res) => {
   try {
     //S2. 9 Encrypting Passwords
@@ -37,9 +46,15 @@ authRouter.post("/signup", async (req, res) => {
     const token = await user.getJWT();
 
     res.cookie("token", token, {
-      expires: new Date(Date.now() + 8 * 36000000),
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 8 * 60 * 60 * 1000,
     });
-    res.json({ message: "User added successfully", data: savedUser });
+    res.json({
+      message: "User added successfully",
+      data: publicUserData(savedUser),
+    });
   } catch (error) {
     res
       .status(400)
@@ -49,18 +64,30 @@ authRouter.post("/signup", async (req, res) => {
 
 authRouter.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { identifier, email, emailId, name, password } = req.body;
+    const loginIdentifier = (identifier ?? email ?? emailId ?? name ?? "").trim();
 
-    const user = await User.findOne({ email });
+    if (!loginIdentifier || !password) {
+      return res.status(400).json({
+        message: "Email/name and password are required",
+      });
+    }
+
+    const user = await User.findOne({
+      $or: [
+        { email: loginIdentifier.toLowerCase() },
+        { name: loginIdentifier },
+      ],
+    }).select("+password");
 
     if (!user) {
-      throw new Error("Invalid credentials");
+      return res.status(401).json({ message: "Invalid name, email, or password" });
     }
 
     const isPasswordValid = bcrypt.compareSync(password, user.password); //S2. 9 Encrypting Passwords: We will use bcryptjs library to encrypt the password before saving it to the database. We will use bcryptjs.hash() method to hash the password and then save it to the database. We will also use bcryptjs.compare() method to compare the hashed password with the plain text password during login.
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Invalid name, email, or password" });
     }
     if (isPasswordValid) {
       //S2. 10: Create a JWT token
@@ -71,14 +98,27 @@ authRouter.post("/login", async (req, res) => {
       const token = await user.getJWT(); // here we are hiding user id in the token and we are using a secret key to sign the token. This secret key should be known only to the server and should not be shared with anyone. We will use this secret key to verify the token during authentication.
       // res.cookie("token", token, { httpOnly: true });
       res.cookie("token", token, {
-        expires: new Date(Date.now() + 8 * 3600000),
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+        maxAge: 8 * 60 * 60 * 1000,
       });
-      res.send(user);
+      res.json(publicUserData(user));
     }
   } catch (error) {
     res.status(400).json({ message: "Error logging in", error: error.message });
   }
   //create a new user in the database
+});
+
+authRouter.post("/logout", (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: false,
+    sameSite: "lax",
+  });
+
+  res.json({ message: "Logged out successfully" });
 });
 
 module.exports = authRouter;
