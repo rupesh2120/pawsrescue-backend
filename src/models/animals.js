@@ -34,10 +34,19 @@ const animalSchema = new mongoose.Schema(
         type: {
           type: String,
           enum: ["Point"],
-          default: "Point",
         },
         coordinates: {
           type: [Number], // [longitude, latitude] — MongoDB wants lng first, not lat first
+          validate: {
+            validator: (value) =>
+              !value ||
+              (value.length === 2 &&
+                value[0] >= -180 &&
+                value[0] <= 180 &&
+                value[1] >= -90 &&
+                value[1] <= 90),
+            message: "Coordinates must be [longitude, latitude]",
+          },
         },
       },
       // if you ever want "near me" search:

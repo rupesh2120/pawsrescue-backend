@@ -50,6 +50,22 @@ const userAuth = async (req, res, next) => {
   }
 }
 
+const optionalUserAuth = async (req, res, next) => {
+  try {
+    const token = req.cookies?.token;
+
+    if (token) {
+      const { _id } = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = await User.findById(_id);
+    }
+  } catch (err) {
+    // Public routes continue as anonymous when the cookie is missing or invalid.
+  }
+
+  next();
+};
+
 module.exports = {
-  userAuth
+  userAuth,
+  optionalUserAuth,
 }

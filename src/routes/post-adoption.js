@@ -23,6 +23,7 @@ postAdoptionRouter.post("/animal/post-adoption", userAuth, async (req, res) => {
       attributes,
       health,
       rescuedDate,
+      availableSince,
       adoptionFee,
     } = req.body;
 
@@ -37,7 +38,9 @@ postAdoptionRouter.post("/animal/post-adoption", userAuth, async (req, res) => {
     // if the user typed an address and did NOT click "use current location",
     // location.coordinates will be undefined — so geocode it here instead
     if (!finalCoordinates) {
-      const fullAddress = `${location.address}, ${location.city}`;
+      const fullAddress = [location.address, location.city]
+        .filter(Boolean)
+        .join(", ");
       const geoResult = await geocodeAddress(fullAddress);
 
       if (geoResult) {
@@ -66,14 +69,19 @@ postAdoptionRouter.post("/animal/post-adoption", userAuth, async (req, res) => {
     }
 
     // ---- 3. Build the document — status is always 'draft' at creation, never user-supplied ----
+    const animalLocation = {
+      city: location.city,
+      address: location.address,
+    };
+
+    if (finalCoordinates) {
+      animalLocation.coordinates = finalCoordinates;
+    }
+
     const animal = new Animal({
       name,
       species,
-      location: {
-        city: location.city,
-        address: location.address,
-        coordinates: finalCoordinates, // either from GPS or freshly geocoded, or absent
-      },
+      location: animalLocation,
       photos,
       breed,
       age,
@@ -82,6 +90,7 @@ postAdoptionRouter.post("/animal/post-adoption", userAuth, async (req, res) => {
       attributes,
       health,
       rescuedDate,
+      availableSince,
       adoptionFee,
       postedBy,
       status: "draft",
@@ -135,8 +144,9 @@ postAdoptionRouter.patch(
       }
 
       const allowedUpdates = [
-        "breed", "age", "gender", "about", "attributes",
+        "name", "species", "location", "breed", "age", "gender", "about", "attributes",
         "health", "rescuedDate", "adoptionFee", "photos", "status",
+        "availableSince",
       ];
 
       const requestedUpdates = Object.keys(req.body);
@@ -149,19 +159,6 @@ postAdoptionRouter.patch(
       }
 
       requestedUpdates.forEach((key) => (animal[key] = req.body[key]));
-
-      if (animal.status === "published") {
-        const missingRecommendedFields = ["breed", "age", "about"].filter(
-          (field) => animal[field] === undefined || animal[field] === null || animal[field] === "",
-        );
-
-        if (missingRecommendedFields.length > 0) {
-          return res.status(400).json({
-            message: "Complete the recommended fields before publishing",
-            missingRecommendedFields,
-          });
-        }
-      }
 
       await animal.save();
 

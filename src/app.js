@@ -39,6 +39,7 @@ const feedRouter = require("./routes/feed");
 app.use("/", authRouter); //S2. 11.05 using the auth router for all the auth related api calls
 app.use("/", postAdoptionRouter);
 app.use("/", feedRouter);
+app.use("/", require("./routes/requests"));
 
 // app.post("/signup", (req, res) => {
 //   //S2. 9 Encrypting Passwords

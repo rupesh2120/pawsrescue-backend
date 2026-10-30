@@ -4,6 +4,7 @@ const bcrypt = require("bcrypt");
 const authRouter = express.Router();
 
 const { validateSignupData } = require("../utils/validation");
+const { userAuth } = require("../middlewares/auth");
 
 const User = require("../models/users");
 
@@ -14,6 +15,29 @@ const publicUserData = (user) => ({
   role: user.role,
   contactPreference: user.contactPreference,
   isEmailVerified: user.isEmailVerified,
+  phone: user.phone,
+  avatar: user.avatar,
+  orgName: user.orgName,
+  address: user.address,
+  bio: user.bio,
+});
+
+authRouter.get("/profile", userAuth, (req, res) => {
+  res.json(publicUserData(req.user));
+});
+
+authRouter.patch("/profile", userAuth, async (req, res) => {
+  try {
+    const allowedFields = ["phone", "avatar", "orgName", "address", "bio", "role", "contactPreference"];
+    const updates = Object.fromEntries(
+      Object.entries(req.body).filter(([key]) => allowedFields.includes(key)),
+    );
+    Object.assign(req.user, updates);
+    const savedUser = await req.user.save();
+    res.json(publicUserData(savedUser));
+  } catch (error) {
+    res.status(400).json({ message: "Could not update profile", error: error.message });
+  }
 });
 
 authRouter.post("/signup", async (req, res) => {

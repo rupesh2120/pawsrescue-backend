@@ -2,10 +2,29 @@ const express = require("express");
 
 const feedRouter = express.Router();
 
-const { userAuth } = require("../middlewares/auth");
+const { userAuth, optionalUserAuth } = require("../middlewares/auth");
 const Animal = require("../models/animals");
+const User = require("../models/users");
+const ContactRequest = require("../models/contact-request");
 
-feedRouter.get("/animal/feed", async (req, res) => {
+// Never expose personal contact details in the animal feed.
+const withContactDetails = async (animals, viewer) => {
+  const rows = animals.map((animal) => animal.toObject ? animal.toObject() : { ...animal });
+  const ownerIds = [...new Set(rows.map((animal) => animal.postedBy?.toString()).filter(Boolean))];
+  const owners = viewer && ownerIds.length
+    ? await User.find({ _id: { $in: ownerIds } }).select("orgName").lean()
+    : [];
+  const byId = new Map(owners.map((owner) => [owner._id.toString(), owner]));
+  return rows.map(({ postedBy, ...animal }) => {
+    const owner = byId.get(postedBy?.toString());
+    if (!owner) return animal;
+    const contact = {};
+    if (owner.orgName) contact.orgName = owner.orgName;
+    return { ...animal, contact };
+  });
+};
+
+feedRouter.get("/animal/feed", optionalUserAuth, async (req, res) => {
   try {
     const { species, lat, lng, page = 1, limit = 20 } = req.query;
 
@@ -19,6 +38,17 @@ feedRouter.get("/animal/feed", async (req, res) => {
     // OTHER users should never leak through this route.
     const filter = { status: "published" };
 
+    if (req.user) {
+      filter.postedBy = { $ne: req.user._id };
+
+      // Once contacted, an animal belongs in this user's interested list.
+      // Apply this before pagination, including geo searches and global fallback.
+      const contactedAnimalIds = await ContactRequest.distinct("animal", {
+        requester: req.user._id,
+      });
+      filter._id = { $nin: contactedAnimalIds };
+    }
+
     if (species && species !== "All") {
       const allowedSpecies = ["Dog", "Cat", "Bird", "Rabbit", "Other"];
       if (!allowedSpecies.includes(species)) {
@@ -29,8 +59,9 @@ feedRouter.get("/animal/feed", async (req, res) => {
 
     const projection = {
       name: 1, species: 1, breed: 1, age: 1,
-      "location.city": 1, photos: 1, attributes: 1,
-      "health.vaccinated": 1, createdAt: 1,
+      "location.city": 1, "location.address": 1, photos: 1, attributes: 1,
+      "health.vaccinated": 1, "health.status": 1, createdAt: 1,
+      about: 1, gender: 1, rescuedDate: 1, availableSince: 1, adoptionFee: 1, postedBy: 1,
     };
 
     // ---- CASE 1: location provided → geo search with progressive radius fallback ----
@@ -86,7 +117,7 @@ feedRouter.get("/animal/feed", async (req, res) => {
       return res.json({
         message: "Animal feed fetched",
         meta: { locationBased: true, radiusUsedKm: usedRadius, expandedToGlobal },
-        data: animals,
+        data: await withContactDetails(animals, req.user),
       });
     }
 
@@ -100,10 +131,50 @@ feedRouter.get("/animal/feed", async (req, res) => {
     return res.json({
       message: "Animal feed fetched",
       meta: { locationBased: false, locationPromptSuggested: true },
-      data: animals,
+      data: await withContactDetails(animals, req.user),
     });
   } catch (err) {
     res.status(400).send("Error: " + err.message);
+  }
+});
+
+// Restore contacted animals after refresh without exposing private user fields.
+feedRouter.get("/animal/interested", userAuth, async (req, res) => {
+  try {
+    const requests = await ContactRequest.find({ requester: req.user._id })
+      .select("animal status kind updatedAt")
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    // Older data may contain both enquiry and adoption threads for one animal.
+    const latestByAnimal = new Map();
+    for (const request of requests) {
+      const animalId = request.animal.toString();
+      if (!latestByAnimal.has(animalId)) {
+        latestByAnimal.set(animalId, request);
+      }
+    }
+
+    const animals = await Animal.find({
+      _id: { $in: [...latestByAnimal.keys()] },
+    }).select("name species breed age location.city location.address photos attributes health.vaccinated health.status about gender rescuedDate availableSince adoptionFee status").lean();
+
+    const animalsById = new Map(animals.map((animal) => [animal._id.toString(), animal]));
+    const data = [];
+    for (const [animalId, request] of latestByAnimal) {
+      const animal = animalsById.get(animalId);
+      if (animal) {
+        data.push({
+          ...animal,
+          contactRequestId: request._id,
+          contactRequestStatus: request.status,
+        });
+      }
+    }
+
+    res.json({ data });
+  } catch (error) {
+    res.status(500).json({ message: "Could not load your interested animals." });
   }
 });
 
@@ -158,8 +229,9 @@ Qr4: What is this code means:
 ```javascript
 const projection = {
       name: 1, species: 1, breed: 1, age: 1,
-      "location.city": 1, photos: 1, attributes: 1,
-      "health.vaccinated": 1, createdAt: 1,
+      "location.city": 1, "location.address": 1, photos: 1, attributes: 1,
+      "health.vaccinated": 1, "health.status": 1, createdAt: 1,
+      about: 1, gender: 1, rescuedDate: 1, availableSince: 1, adoptionFee: 1, postedBy: 1,
     };
 ```
 
