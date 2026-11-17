@@ -1,6 +1,4 @@
-require("dotenv").config({
-  path: `.env.${process.env.APP_ENV || "development"}`
-});
+const { appEnv, frontendUrl } = require("./config/environment");
 
 const express = require('express');
 
@@ -12,7 +10,7 @@ const cors = require("cors");
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: frontendUrl,
     credentials: true,
   })
 );
@@ -104,7 +102,7 @@ const PORT = process.env.PORT || 7000;
 connectDB().then(() => {
   console.log('Database connected successfully');
   app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT} and environment is ${process.env.APP_ENV || "default development"}`);
+  console.log(`Server is running on port ${PORT} and environment is ${appEnv}`);
 })
 }).catch((error) => {
   console.error('Database connection failed:', error);

@@ -1,3 +1,4 @@
+const { cookieOptions } = require("../config/environment");
 const express = require("express");
 const bcrypt = require("bcrypt");
 
@@ -70,9 +71,7 @@ authRouter.post("/signup", async (req, res) => {
     const token = await user.getJWT();
 
     res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      ...cookieOptions,
       maxAge: 8 * 60 * 60 * 1000,
     });
     res.json({
@@ -122,9 +121,7 @@ authRouter.post("/login", async (req, res) => {
       const token = await user.getJWT(); // here we are hiding user id in the token and we are using a secret key to sign the token. This secret key should be known only to the server and should not be shared with anyone. We will use this secret key to verify the token during authentication.
       // res.cookie("token", token, { httpOnly: true });
       res.cookie("token", token, {
-        httpOnly: true,
-        secure: false,
-        sameSite: "lax",
+        ...cookieOptions,
         maxAge: 8 * 60 * 60 * 1000,
       });
       res.json(publicUserData(user));
@@ -137,9 +134,7 @@ authRouter.post("/login", async (req, res) => {
 
 authRouter.post("/logout", (req, res) => {
   res.clearCookie("token", {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
+    ...cookieOptions,
   });
 
   res.json({ message: "Logged out successfully" });
