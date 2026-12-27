@@ -16,3 +16,6 @@ README.md
 *.log
 *.tgz
 .DS_Store
+
+# Private infrastructure and deployment configuration
+/deployment/
