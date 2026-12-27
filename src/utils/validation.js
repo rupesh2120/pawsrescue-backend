@@ -5,7 +5,7 @@ const validator = require('validator');
 const validateSignupData = (req) => {
   const { name, email, password } = req.body
 
-  if(!name){
+  if(typeof name !== "string" || !name){
     throw new Error("Name is not valid")
   }
   else if(name.length < 4 || name.length > 50){
@@ -14,8 +14,8 @@ const validateSignupData = (req) => {
   else if(!validator.isEmail(email)){
     throw new Error("Email is not valid")
   }
-  else if(typeof password !== "string" || password.length < 8){
-    throw new Error("Password must be at least 8 characters")
+  else if(typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72){
+    throw new Error("Password must be at least 8 characters and at most 72 bytes")
   }
 }
 

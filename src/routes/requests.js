@@ -15,6 +15,7 @@ const isSameUser = (firstId, secondId) => {
 const createRequestError = (status, message) => {
   const error = new Error(message);
   error.status = status;
+  error.expose = true;
   return error;
 };
 
@@ -52,7 +53,7 @@ const isConversationActive = request => {
 // Every route uses the same error responses.
 const handleRequestError = (error, res) => {
   let status = error.status || 500;
-  let message = error.message;
+  let message = error.expose ? error.message : "Could not process request.";
   if (error.code === 11000) {
     status = 409;
     message = "This request already exists. Open your inbox.";

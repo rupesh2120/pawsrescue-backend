@@ -59,7 +59,7 @@ feedRouter.get("/animal/feed", optionalUserAuth, async (req, res) => {
 
     const projection = {
       name: 1, species: 1, breed: 1, age: 1,
-      "location.city": 1, "location.address": 1, photos: 1, attributes: 1,
+      "location.city": 1, photos: 1, attributes: 1,
       "health.vaccinated": 1, "health.status": 1, createdAt: 1,
       about: 1, gender: 1, rescuedDate: 1, availableSince: 1, adoptionFee: 1, postedBy: 1,
     };
@@ -134,7 +134,7 @@ feedRouter.get("/animal/feed", optionalUserAuth, async (req, res) => {
       data: await withContactDetails(animals, req.user),
     });
   } catch (err) {
-    res.status(400).send("Error: " + err.message);
+    res.status(400).send("Could not process request");
   }
 });
 
@@ -157,7 +157,7 @@ feedRouter.get("/animal/interested", userAuth, async (req, res) => {
 
     const animals = await Animal.find({
       _id: { $in: [...latestByAnimal.keys()] },
-    }).select("name species breed age location.city location.address photos attributes health.vaccinated health.status about gender rescuedDate availableSince adoptionFee status").lean();
+    }).select("name species breed age location.city photos attributes health.vaccinated health.status about gender rescuedDate availableSince adoptionFee status").lean();
 
     const animalsById = new Map(animals.map((animal) => [animal._id.toString(), animal]));
     const data = [];
@@ -229,7 +229,7 @@ Qr4: What is this code means:
 ```javascript
 const projection = {
       name: 1, species: 1, breed: 1, age: 1,
-      "location.city": 1, "location.address": 1, photos: 1, attributes: 1,
+      "location.city": 1, photos: 1, attributes: 1,
       "health.vaccinated": 1, "health.status": 1, createdAt: 1,
       about: 1, gender: 1, rescuedDate: 1, availableSince: 1, adoptionFee: 1, postedBy: 1,
     };

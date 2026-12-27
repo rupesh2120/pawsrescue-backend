@@ -5,6 +5,7 @@ const geocodeAddress = async (addressText) => {
   try {
     // Nominatim (OpenStreetMap) — free, no API key needed, rate-limited
     const response = await axios.get("https://nominatim.openstreetmap.org/search", {
+      timeout: 5000, maxRedirects: 0, maxContentLength: 65536,
       params: { q: addressText, format: "json", limit: 1 },
       headers: { "User-Agent": "PawsRescueApp" }, // Nominatim requires this
     });

@@ -25,7 +25,7 @@ In backend package.json:
     npm run start:staging       → APP_ENV=staging, without automatic reload
     npm run start:production    → APP_ENV=production, NODE_ENV=production
 
-For example, `APP_ENV=staging nodemon src/app.js` means "give this process an APP_ENV setting of staging, then start it."
+For example, `APP_ENV=staging node --watch src/app.js` means "give this process an APP_ENV setting of staging, then start it."
 
 src/config/environment.js reads that setting first and loads the matching file from the backend root:
 
@@ -33,7 +33,7 @@ src/config/environment.js reads that setting first and loads the matching file f
     staging     → .env.staging
     production  → .env.production
 
-If APP_ENV is absent (for example with plain npm start), development is the default. An invalid environment name stops startup. NODE_ENV is a separate Node ecosystem setting; it does not choose your database file.
+When APP_ENV is absent, NODE_ENV=production selects production. Otherwise the default is development. Invalid environment names stop startup.
 
 Do not put APP_ENV inside these files expecting it to choose its own file. That would be like putting the address of a house inside the house and expecting it to guide you there. The command supplies the address first.
 
@@ -215,3 +215,27 @@ Reference for Vite mode/file selection: https://vite.dev/guide/env-and-mode
 ## 11. Toolchain note
 
 Verification succeeded with the installed dependencies, but Vite warned that the current Node 20.18.2 is older than its supported minimum. Use Node 20.19+ or 22.12+ for local work and hosting builds. No live database writes or production deployments were performed as part of this configuration change.
+
+## AWS deployment checks
+
+Use Node 24 and a clean checkout. Run `npm ci`, `npm test` and `npm audit`.
+Build the Dockerfile from the backend root. The container listens on port 7000
+by default. Use GET /health for the target group and terminate HTTPS at the
+load balancer. Restrict inbound app traffic to the load balancer security group.
+
+- Set FRONTEND_URL to the real HTTPS browser origin with no path or trailing
+  slash. Set COOKIE_SECURE=true and choose COOKIE_SAME_SITE as described above.
+- Inject JWT_SECRET and MONGODB_URI from separate AWS Secrets Manager secrets
+  for each environment. Grant the deployment role access only to its secrets.
+  Never use build arguments or upload local environment files.
+- Generate each JWT_SECRET with `openssl rand -hex 64`. Update all instances
+  together and restart them on rotation. Previously issued cookies become invalid.
+- Revoke historical Atlas credentials. Give each environment a dedicated user
+  with readWrite on its own database only. Restrict database network access
+  to the application network. Test with staging data before switching traffic.
+- When using a reverse proxy, set TRUSTED_PROXY_CIDRS to the comma-separated
+  private subnet CIDRs of trusted proxies only. Otherwise the login limiter
+  sees the proxy as one client. The limiter is per process. Use an AWS WAF
+  rate rule for a fleet-wide limit.
+- Browser writes require the configured Origin. Cookie-based API clients
+  must also send that Origin. Sign in again after key rotation.

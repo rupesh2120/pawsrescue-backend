@@ -61,7 +61,7 @@ usersSchema.methods.getJWT = async function () {
   const user = this;
 
   const token = await jwt.sign({ _id: user._id }, process.env.JWT_SECRET, {
-        expiresIn: "7d"
+        algorithm: "HS256", expiresIn: "8h"
    });
    
   return token;

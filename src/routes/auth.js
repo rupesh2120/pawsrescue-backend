@@ -37,7 +37,7 @@ authRouter.patch("/profile", userAuth, async (req, res) => {
     const savedUser = await req.user.save();
     res.json(publicUserData(savedUser));
   } catch (error) {
-    res.status(400).json({ message: "Could not update profile", error: error.message });
+    res.status(400).json({ message: "Could not update profile" });
   }
 });
 
@@ -81,7 +81,7 @@ authRouter.post("/signup", async (req, res) => {
   } catch (error) {
     res
       .status(400)
-      .json({ message: "Error adding user", error: error.message });
+      .json({ message: "Error adding user" });
   }
 });
 
@@ -90,7 +90,7 @@ authRouter.post("/login", async (req, res) => {
     const { identifier, email, emailId, name, password } = req.body;
     const loginIdentifier = (identifier ?? email ?? emailId ?? name ?? "").trim();
 
-    if (!loginIdentifier || !password) {
+    if (!loginIdentifier || typeof password !== "string" || !password) {
       return res.status(400).json({
         message: "Email/name and password are required",
       });
@@ -107,7 +107,7 @@ authRouter.post("/login", async (req, res) => {
       return res.status(401).json({ message: "Invalid name, email, or password" });
     }
 
-    const isPasswordValid = bcrypt.compareSync(password, user.password); //S2. 9 Encrypting Passwords: We will use bcryptjs library to encrypt the password before saving it to the database. We will use bcryptjs.hash() method to hash the password and then save it to the database. We will also use bcryptjs.compare() method to compare the hashed password with the plain text password during login.
+    const isPasswordValid = await bcrypt.compare(password, user.password); //S2. 9 Encrypting Passwords: We will use bcryptjs library to encrypt the password before saving it to the database. We will use bcryptjs.hash() method to hash the password and then save it to the database. We will also use bcryptjs.compare() method to compare the hashed password with the plain text password during login.
 
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid name, email, or password" });
@@ -127,7 +127,7 @@ authRouter.post("/login", async (req, res) => {
       res.json(publicUserData(user));
     }
   } catch (error) {
-    res.status(400).json({ message: "Error logging in", error: error.message });
+    res.status(400).json({ message: "Error logging in" });
   }
   //create a new user in the database
 });

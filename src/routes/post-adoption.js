@@ -108,7 +108,6 @@ postAdoptionRouter.post("/animal/post-adoption", userAuth, async (req, res) => {
       .status(400)
       .json({
         message: "Error posting animal for adoption",
-        error: error.message,
       });
   }
 });
@@ -118,7 +117,7 @@ postAdoptionRouter.get("/animal/my-posts", userAuth, async (req, res) => {
     const data = await Animal.find({ postedBy: req.user._id }).sort({ createdAt: -1 });
     res.json({ data });
   } catch (error) {
-    res.status(400).json({ message: "Error fetching your animal posts", error: error.message });
+    res.status(400).json({ message: "Error fetching your animal posts" });
   }
 });
 
@@ -164,7 +163,7 @@ postAdoptionRouter.patch(
 
       res.json({ message: "Animal details updated", data: animal });
     } catch (err) {
-      res.status(400).send("Error: " + err.message);
+      res.status(400).send("Could not process request");
     }
   }
 );

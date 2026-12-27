@@ -3,29 +3,6 @@ const jwt = require("jsonwebtoken")
 const User = require("../models/users")
 
 const userAuth = async (req, res, next) => {
-
-  /**
-   * try {
-  const token = req.cookies.token; // here we are getting the token from the cookie. We will use this token to verify the user during authentication.
-
-  const decoded = await jwt.verify(token, "Secret_key_known_only_to_server"); // here we are verifying the token using the secret key. If the token is valid, it will return the decoded payload. If the token is invalid, it will throw an error.
-
-  const userId = decoded._id; // here we are getting the user id from the decoded payload. We will use this user id to get the user details from the database
-
-  //get the user details from the database using userId
-
-  const user = await User.findById(userId);
-
-  if(!user){
-    return res.status(401).json({message: "User not found"});
-  }
-  req.user = user; // here we are attaching the user object to the req object so that we can access the user details in the next middleware or route handler.
-  next();
-  } catch (error) {
-    return res.status(401).json({message: "Invalid token"});
-  }
-   */
-
   try{
     const {token} = req.cookies;
 
@@ -33,7 +10,7 @@ const userAuth = async (req, res, next) => {
       return res.status(401).send("Please Login!!");
     }
 
-    const decodedMessage = await jwt.verify(token, process.env.JWT_SECRET) 
+    const decodedMessage = await jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] })
 
     const { _id } = decodedMessage
 
@@ -46,7 +23,7 @@ const userAuth = async (req, res, next) => {
     req.user = user
     next() //it is called to move to next request handler
   }catch(err){
-    res.status(400).send("Something went wrong: " + err.message)
+    res.status(401).json({ message: "Invalid or expired session" })
   }
 }
 
@@ -55,7 +32,7 @@ const optionalUserAuth = async (req, res, next) => {
     const token = req.cookies?.token;
 
     if (token) {
-      const { _id } = jwt.verify(token, process.env.JWT_SECRET);
+      const { _id } = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
       req.user = await User.findById(_id);
     }
   } catch (err) {

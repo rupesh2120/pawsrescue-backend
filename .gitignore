@@ -4,3 +4,15 @@ Dev.md
 
 .env*
 !.env.example
+
+README.md
+/output/
+.aws/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.tgz
+.DS_Store
